@@ -1,0 +1,115 @@
+{
+  "agent_name": "Email Summary Agent",
+  "agent_id": "698a5b7cafc4ab6819a41108",
+  "test_input": "Fetch my last 10 emails and generate a daily summary",
+  "response": {
+    "status": "success",
+    "result": {
+      "summary": "This is a sample daily email summary demonstrating how your latest 10 emails will be reviewed, analyzed, categorized, and reported back to you in a professional, concise format. Please note this is only a template and does not use real email data.",
+      "data": {
+        "total_emails_fetched": 10,
+        "high_priority_count": 2,
+        "medium_priority_count": 4,
+        "low_priority_count": 4,
+        "summary_sent": true,
+        "summary_subject": "Daily Email Summary - [Today's Date]"
+      },
+      "items": [
+        {
+          "sender": "Jane Smith",
+          "subject": "Urgent: Project Deadline Extended",
+          "brief_summary": "Project HORIZON's deadline has been extended by one week; key deliverables updated.",
+          "priority": "High",
+          "action_needed": "Review new timeline and confirm availability."
+        },
+        {
+          "sender": "Paul Johnson",
+          "subject": "Action Needed: Update Security Credentials",
+          "brief_summary": "Please update your corporate credentials by end of the day to maintain access.",
+          "priority": "High",
+          "action_needed": "Reset password through the provided portal link."
+        },
+        {
+          "sender": "HR Department",
+          "subject": "Benefits Enrollment Reminder",
+          "brief_summary": "Open enrollment for health benefits closes soon.",
+          "priority": "Medium",
+          "action_needed": "Optional: Review current selections if changes are desired."
+        },
+        {
+          "sender": "Weekly Digest",
+          "subject": "Your Company Weekly Summary",
+          "brief_summary": "Highlights of the week, team news, and upcoming milestones.",
+          "priority": "Medium",
+          "action_needed": null
+        },
+        {
+          "sender": "Emily Chen",
+          "subject": "Lunch Meeting Follow-Up",
+          "brief_summary": "Thanks for meeting; attached are the discussed documents.",
+          "priority": "Medium",
+          "action_needed": "See attached files for review."
+        },
+        {
+          "sender": "Mark Reyes",
+          "subject": "Team Standup: Notes & Next Steps",
+          "brief_summary": "Summary of today's standup and assigned action items.",
+          "priority": "Medium",
+          "action_needed": "Check notes for your assigned tasks."
+        },
+        {
+          "sender": "Amazon",
+          "subject": "Your Order Has Shipped",
+          "brief_summary": "Your recent order is on its way with tracking information provided.",
+          "priority": "Low",
+          "action_needed": null
+        },
+        {
+          "sender": "Medium Daily",
+          "subject": "Top Stories For You",
+          "brief_summary": "Today's recommended reading and trending articles.",
+          "priority": "Low",
+          "action_needed": null
+        },
+        {
+          "sender": "Spotify",
+          "subject": "Discover Weekly: New Music Picks",
+          "brief_summary": "Personalized playlist updates for your listening enjoyment.",
+          "priority": "Low",
+          "action_needed": null
+        },
+        {
+          "sender": "Marketing News",
+          "subject": "Limited Time Offer Just For You",
+          "brief_summary": "Exclusive promotions and deals available this week.",
+          "priority": "Low",
+          "action_needed": null
+        }
+      ]
+    },
+    "metadata": {
+      "agent_name": "Email Summary Agent",
+      "timestamp": "2024-06-09T15:30:00Z"
+    }
+  },
+  "field_types": {
+    "result.summary": "string",
+    "result.data": "object",
+    "result.data.total_emails_fetched": "number",
+    "result.data.high_priority_count": "number",
+    "result.data.medium_priority_count": "number",
+    "result.data.low_priority_count": "number",
+    "result.data.summary_sent": "boolean",
+    "result.data.summary_subject": "string",
+    "result.items": "array",
+    "result.items[].sender": "string",
+    "result.items[].subject": "string",
+    "result.items[].brief_summary": "string",
+    "result.items[].priority": "string",
+    "result.items[].action_needed": "string|null",
+    "metadata.agent_name": "string",
+    "metadata.timestamp": "string"
+  },
+  "status": "passed",
+  "timestamp": "2026-02-09T22:17:24.140687Z"
+}

@@ -1,0 +1,12 @@
+{
+  "agents": [
+    {
+      "name": "Email Summary Agent",
+      "agent_id": "698a5b7cafc4ab6819a41108",
+      "type": "single",
+      "tools": ["GMAIL_FETCH_EMAILS", "GMAIL_SEND_EMAIL"],
+      "trigger": "scheduled",
+      "schedule": "daily_4am_ist"
+    }
+  ]
+}
