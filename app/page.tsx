@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { callAIAgent } from '@/lib/aiAgent'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -28,6 +28,8 @@ import {
   HiOutlineRefresh,
   HiOutlineCalendar,
   HiOutlineInbox,
+  HiOutlineX,
+  HiOutlineBell,
 } from 'react-icons/hi'
 
 // --------------- Types ---------------
@@ -345,6 +347,13 @@ export default function Home() {
   const [lastRunTime, setLastRunTime] = useState<string>('')
   const [mounted, setMounted] = useState(false)
 
+  // Scheduled run state
+  const [scheduledRunTarget, setScheduledRunTarget] = useState<number | null>(null)
+  const [countdown, setCountdown] = useState<string>('')
+  const scheduledTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const handleRunNowRef = useRef<(() => Promise<void>) | null>(null)
+
   // Load from localStorage on mount
   useEffect(() => {
     setMounted(true)
@@ -400,6 +409,82 @@ export default function Home() {
     }
   }, [statusMessage])
 
+  // Countdown ticker for scheduled runs
+  useEffect(() => {
+    if (scheduledRunTarget === null) {
+      setCountdown('')
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current)
+        countdownIntervalRef.current = null
+      }
+      return
+    }
+
+    const tick = () => {
+      const remaining = scheduledRunTarget - Date.now()
+      if (remaining <= 0) {
+        setCountdown('0:00')
+        return
+      }
+      const totalSeconds = Math.ceil(remaining / 1000)
+      const mins = Math.floor(totalSeconds / 60)
+      const secs = totalSeconds % 60
+      setCountdown(`${mins}:${secs.toString().padStart(2, '0')}`)
+    }
+
+    tick()
+    countdownIntervalRef.current = setInterval(tick, 1000)
+
+    return () => {
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current)
+        countdownIntervalRef.current = null
+      }
+    }
+  }, [scheduledRunTarget])
+
+  // Schedule a run for N minutes from now
+  const handleScheduleRun = useCallback((minutes: number) => {
+    // Clear any existing schedule
+    if (scheduledTimerRef.current) {
+      clearTimeout(scheduledTimerRef.current)
+    }
+
+    const targetTime = Date.now() + minutes * 60 * 1000
+    setScheduledRunTarget(targetTime)
+
+    const targetDate = new Date(targetTime)
+    const timeStr = targetDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    setStatusMessage({ text: `Run scheduled for ${timeStr} (in ${minutes} minute${minutes !== 1 ? 's' : ''})`, type: 'success' })
+
+    scheduledTimerRef.current = setTimeout(() => {
+      setScheduledRunTarget(null)
+      scheduledTimerRef.current = null
+      // Trigger the run
+      if (handleRunNowRef.current) {
+        handleRunNowRef.current()
+      }
+    }, minutes * 60 * 1000)
+  }, [])
+
+  // Cancel a scheduled run
+  const handleCancelSchedule = useCallback(() => {
+    if (scheduledTimerRef.current) {
+      clearTimeout(scheduledTimerRef.current)
+      scheduledTimerRef.current = null
+    }
+    setScheduledRunTarget(null)
+    setStatusMessage({ text: 'Scheduled run cancelled', type: 'error' })
+  }, [])
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (scheduledTimerRef.current) clearTimeout(scheduledTimerRef.current)
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current)
+    }
+  }, [])
+
   const handleRunNow = useCallback(async () => {
     setLoading(true)
     setStatusMessage(null)
@@ -449,6 +534,11 @@ export default function Home() {
       setLoading(false)
     }
   }, [])
+
+  // Keep ref in sync so scheduled timer callback can invoke handleRunNow
+  useEffect(() => {
+    handleRunNowRef.current = handleRunNow
+  })
 
   const toggleExpanded = useCallback((id: string) => {
     setExpandedId((prev) => (prev === id ? null : id))
@@ -561,7 +651,8 @@ export default function Home() {
           <StatusCard
             icon={<HiOutlineClock className="w-3.5 h-3.5" />}
             label="Next Scheduled Run"
-            value="Tomorrow at 4:00 AM"
+            value={scheduledRunTarget ? `In ${countdown}` : 'Tomorrow at 4:00 AM'}
+            accent={!!scheduledRunTarget}
           />
           <StatusCard
             icon={<HiOutlineCheckCircle className="w-3.5 h-3.5" />}
@@ -576,25 +667,66 @@ export default function Home() {
           />
         </div>
 
-        {/* Run Now Button */}
-        <div className="mb-8">
-          <Button
-            onClick={handleRunNow}
-            disabled={loading}
-            className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 font-semibold px-6 py-2.5 rounded-lg transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-60"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <HiOutlineRefresh className="w-4 h-4 animate-spin" />
-                Fetching and summarizing...
-              </span>
+        {/* Run Now & Schedule Buttons */}
+        <div className="mb-8 space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              onClick={handleRunNow}
+              disabled={loading}
+              className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 font-semibold px-6 py-2.5 rounded-lg transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-60"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <HiOutlineRefresh className="w-4 h-4 animate-spin" />
+                  Fetching and summarizing...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <HiOutlinePlay className="w-4 h-4" />
+                  Run Now
+                </span>
+              )}
+            </Button>
+
+            {!scheduledRunTarget ? (
+              <Button
+                onClick={() => handleScheduleRun(2)}
+                disabled={loading}
+                variant="outline"
+                className="w-full sm:w-auto border-white/10 bg-secondary/60 hover:bg-secondary text-foreground font-semibold px-6 py-2.5 rounded-lg transition-all duration-200 disabled:opacity-60"
+              >
+                <span className="flex items-center gap-2">
+                  <HiOutlineBell className="w-4 h-4" />
+                  Schedule in 2 min
+                </span>
+              </Button>
             ) : (
-              <span className="flex items-center gap-2">
-                <HiOutlinePlay className="w-4 h-4" />
-                Run Now
-              </span>
+              <Button
+                onClick={handleCancelSchedule}
+                variant="outline"
+                className="w-full sm:w-auto border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold px-6 py-2.5 rounded-lg transition-all duration-200"
+              >
+                <span className="flex items-center gap-2">
+                  <HiOutlineX className="w-4 h-4" />
+                  Cancel Scheduled Run
+                </span>
+              </Button>
             )}
-          </Button>
+          </div>
+
+          {/* Countdown Banner */}
+          {scheduledRunTarget && (
+            <div className="glass-card rounded-lg p-4 flex items-center gap-3 border-primary/20">
+              <div className="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center flex-shrink-0">
+                <HiOutlineClock className="w-4.5 h-4.5 text-primary animate-pulse" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground tracking-tight">Scheduled run in {countdown}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">The agent will automatically fetch and summarize your emails</p>
+              </div>
+              <span className="text-2xl font-mono font-bold text-primary tabular-nums">{countdown}</span>
+            </div>
+          )}
         </div>
 
         {/* Summary History */}
